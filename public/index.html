@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Warung & BRILink - Sistem Keuangan & POS Barcode</title>
+  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20width=%22100%22%20height=%22100%22><rect width=%22100%22%20height=%22100%22%20rx=%2224%22%20fill=%22%230f172a%22/><text y=%22.75em%22%20x=%2250%25%22%20font-size=%2260%22%20text-anchor=%22middle%22>🏪</text></svg>">
+</head>
+<body>
+
+  <!-- TOP APP BAR -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon">🏪</div>
+        <div class="brand-text">
+          <h1>
+            WARUNG &amp; BRILink
+            <span class="brand-badge">SISTEM TERPADU</span>
+          </h1>
+          <p>Pembukuan Terpisah &amp; Kasir Barcode Cerdas</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-export-excel" class="btn btn-outline-white btn-sm" title="Unduh Rekap Laporan Excel">
+          <span class="btn-emoji">📥</span> Unduh Excel
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- QUICK FINANCIAL TICKER -->
+  <section class="ticker-bar">
+    <div class="ticker-inner">
+      <div class="ticker-card">
+        <span class="ticker-emoji">🏪</span>
+        <span class="ticker-label">Kas Warung:</span>
+        <span class="ticker-val" id="top-cash-warung">Rp 0</span>
+      </div>
+      <div class="ticker-card">
+        <span class="ticker-emoji">💳</span>
+        <span class="ticker-label">Saldo Rekening BRI:</span>
+        <span class="ticker-val" id="top-saldo-bri">Rp 0</span>
+      </div>
+      <div class="ticker-card">
+        <span class="ticker-emoji">💵</span>
+        <span class="ticker-label">Kas Fisik BRILink:</span>
+        <span class="ticker-val" id="top-kas-brilink">Rp 0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- DESKTOP NAVIGATION DOCK -->
+  <div class="nav-dock-wrap">
+    <nav class="nav-dock">
+      <button class="dock-btn active" data-tab="tab-pos">
+        <span class="dock-emoji">🛒</span> Kasir POS
+      </button>
+      <button class="dock-btn" data-tab="tab-riwayat">
+        <span class="dock-emoji">🧾</span> Riwayat Transaksi <span class="badge-pill badge-emerald" id="dock-tx-count" style="font-size: 10px; padding: 2px 7px; margin-left: 4px;">0</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-brilink">
+        <span class="dock-emoji">🏦</span> Agen BRILink
+      </button>
+      <button class="dock-btn" data-tab="tab-stok">
+        <span class="dock-emoji">📦</span> Stok Sembako
+      </button>
+      <button class="dock-btn" data-tab="tab-kulakan">
+        <span class="dock-emoji">🚚</span> Pengadaan Kulakan
+      </button>
+      <button class="dock-btn" data-tab="tab-kasbon">
+        <span class="dock-emoji">📒</span> Buku Kasbon
+      </button>
+      <button class="dock-btn" data-tab="tab-laporan">
+        <span class="dock-emoji">📊</span> Laporan Laba
+      </button>
+    </nav>
+  </div>
+
+  <main class="main-wrapper">
+
+    <!-- ======================================================== -->
+    <!-- TAB 1: KASIR POS                                         -->
+    <!-- ======================================================== -->
+    <div id="tab-pos" class="tab-pane active">
+      <div class="pos-layout">
+        
+        <!-- Sisi Kiri: Katalog & Barcode -->
+        <div class="pos-catalog">
+          <div class="catalog-search-row">
+            <div class="search-field-wrapper">
+              <span class="search-field-icon">🔍</span>
+              <input type="text" id="pos-search" placeholder="Cari nama sembako atau ketik barcode..." autocomplete="off" />
+            </div>
+            <button id="btn-open-scanner" class="btn btn-scanner" title="Buka Pemindai Barcode Kamera">
+              <span class="btn-emoji">📷</span> Scan Barcode
+            </button>
+          </div>
+
+          <div class="cat-filters" id="category-pills">
+            <button class="cat-pill active" data-cat="all">🏷️ Semua</button>
+            <button class="cat-pill" data-cat="Sembako">🥫 Sembako</button>
+            <button class="cat-pill" data-cat="Minyak">🍳 Minyak</button>
+            <button class="cat-pill" data-cat="Beras">🌾 Beras</button>
+            <button class="cat-pill" data-cat="Mie Instan">🍜 Mie</button>
+            <button class="cat-pill" data-cat="Kopi">☕ Kopi</button>
+            <button class="cat-pill" data-cat="Sabun">🧼 Sabun</button>
+          </div>
+
+          <div class="products-grid" id="pos-product-list"></div>
+        </div>
+
+        <!-- Sisi Kanan: Panel Keranjang Desktop -->
+        <div class="pos-cart-panel" id="pos-cart-desktop">
+          <div class="cart-head">
+            <h2>🛒 Pesanan Kasir</h2>
+            <button id="btn-clear-cart" class="btn-text" style="color: #e11d48; font-size: 12px; font-weight: 700;">Kosongkan</button>
+          </div>
+
+          <div class="cart-items-box" id="cart-items-container">
+            <div class="empty-box">
+              <span class="empty-emoji">🛍️</span>
+              <p>Keranjang Kasir Kosong</p>
+              <small>Pindai barcode sembako atau klik produk</small>
+            </div>
+          </div>
+
+          <div class="cart-summary-box">
+            <div class="summary-row">
+              <span>Total Modal Pokok (HPP)</span>
+              <span id="cart-total-cost" style="font-family: var(--font-mono);">Rp 0</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total Tagihan</span>
+              <span class="total-amount" id="cart-total-price">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="cart-action-buttons">
+            <button id="btn-checkout-cash" class="btn btn-emerald btn-lg btn-block">
+              <span class="btn-emoji">💵</span> Bayar Tunai
+            </button>
+            <div class="cart-sub-actions">
+              <button id="btn-checkout-kasbon" class="btn btn-amber">
+                <span class="btn-emoji">📝</span> Catat Kasbon
+              </button>
+              <button id="btn-checkout-prive" class="btn btn-violet" title="Ambil untuk kebutuhan keluarga (harga modal)">
+                <span class="btn-emoji">🏠</span> Dapur Pribadi
+              </button>
+            </div>
+          </div>
+
+          <!-- DAFTAR TRANSAKSI TERAKHIR (TAMPIL LANGSUNG DI KASIR) -->
+          <div class="pos-recent-box" style="margin-top: 14px; padding: 12px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 11.5px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.5px;">🧾 Transaksi Kasir Terakhir</span>
+              <button type="button" class="btn btn-text" onclick="switchTab('tab-riwayat')" style="font-size: 11px; color: #2563eb; text-decoration: underline; padding: 0; cursor: pointer;">Lihat Semua &rarr;</button>
+            </div>
+            <div id="pos-recent-transactions" style="display: flex; flex-direction: column; gap: 6px;">
+              <!-- Otomatis diisi oleh JavaScript -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB BARU: RIWAYAT PENJUALAN & TRANSAKSI HARIAN          -->
+    <!-- ======================================================== -->
+    <div id="tab-riwayat" class="tab-pane">
+      <div class="card-section">
+        <div class="section-head-row">
+          <div class="section-head-title">
+            <h2>🧾 Riwayat Transaksi &amp; Penjualan</h2>
+            <p>Pantau rincian nota belanja pembeli, total laba, dan filter tanggal per hari</p>
+          </div>
+          <div class="header-actions" style="flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Tanggal:</span>
+              <input type="date" id="history-date-input" class="form-unit" style="margin: 0; height: 38px; width: auto;" />
+            </div>
+            <select id="history-type-filter" class="form-unit" style="margin: 0; height: 38px; width: auto;">
+              <option value="all">Semua Tipe Transaksi</option>
+              <option value="cash">💵 Penjualan Tunai</option>
+              <option value="kasbon">📒 Kasbon Pelanggan</option>
+              <option value="prive">🏠 Dapur Pribadi</option>
+            </select>
+            <button id="btn-history-today" class="btn btn-outline btn-sm">Hari Ini</button>
+            <button id="btn-history-all" class="btn btn-outline btn-sm">Semua</button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Transaksi untuk Tanggal yang Dipilih -->
+        <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 20px;">
+          <div class="report-box" style="padding: 14px;">
+            <div class="report-box-label">Omzet Tanggal Terpilih</div>
+            <div class="report-box-val" id="hist-sum-omzet" style="color: #1e40af; font-size: 20px;">Rp 0</div>
+          </div>
+          <div class="report-box" style="padding: 14px;">
+            <div class="report-box-label">Laba Bersih</div>
+            <div class="report-box-val" id="hist-sum-profit" style="color: #059669; font-size: 20px;">Rp 0</div>
+          </div>
+          <div class="report-box" style="padding: 14px;">
+            <div class="report-box-label">Masuk Dapur Rumah (Prive)</div>
+            <div class="report-box-val" id="hist-sum-prive" style="color: #7c3aed; font-size: 20px;">Rp 0</div>
+          </div>
+          <div class="report-box" style="padding: 14px;">
+            <div class="report-box-label">Banyaknya Nota</div>
+            <div class="report-box-val" id="hist-sum-count" style="font-size: 20px;">0 transaksi</div>
+          </div>
+        </div>
+
+        <!-- Input Pencarian Riwayat -->
+        <div style="margin-bottom: 14px;">
+          <input type="text" id="history-search-input" placeholder="Cari nama pembeli, nomor nota, atau nama barang..." style="height: 42px; padding: 0 14px; border: 1.5px solid var(--border-light); border-radius: 10px; width: 100%; font-size: 13.5px; background: #ffffff;" />
+        </div>
+
+        <!-- Tabel Riwayat Transaksi -->
+        <div class="table-scroller">
+          <table class="modern-table" id="table-sales-history">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>No Nota</th>
+                <th>Jenis</th>
+                <th>Pembeli / Instansi</th>
+                <th>Rincian Belanja</th>
+                <th>Total Belanja</th>
+                <th>Laba</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-sales-history"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 2: BRILINK BANKING HUB                               -->
+    <!-- ======================================================== -->
+    <div id="tab-brilink" class="tab-pane">
+      <div class="fintech-banner">
+        <h2>🏦 Pembukuan Khusus Agen BRILink</h2>
+        <p>Kas Tunai Fisik di laci dan Saldo Rekening Digital bank dikelola secara terpisah. Modal agen berputar otomatis, dan pendapatan murni bersumber dari akumulasi Fee Admin nasabah.</p>
+      </div>
+
+      <div class="cards-grid">
+        <div class="fin-card fin-card-blue">
+          <div class="fin-card-top">
+            <span class="fin-card-label">Saldo Rekening BRI Digital</span>
+            <div class="fin-card-icon">💳</div>
+          </div>
+          <div class="fin-card-val" id="brilink-card-rekening">Rp 0</div>
+          <div class="fin-card-hint">Uang digital tersimpan di rekening bank</div>
+        </div>
+
+        <div class="fin-card fin-card-emerald">
+          <div class="fin-card-top">
+            <span class="fin-card-label">Kas Tunai Fisik Laci</span>
+            <div class="fin-card-icon">💵</div>
+          </div>
+          <div class="fin-card-val" id="brilink-card-kas">Rp 0</div>
+          <div class="fin-card-hint">Uang fisik khusus melayani penarikan tunai</div>
+        </div>
+
+        <div class="fin-card fin-card-dark">
+          <div class="fin-card-top">
+            <span class="fin-card-label">Total Likuiditas Aset</span>
+            <div class="fin-card-icon">💼</div>
+          </div>
+          <div class="fin-card-val" id="brilink-card-total-aset">Rp 0</div>
+          <div class="fin-card-hint">Total saldo rekening digital + kas fisik</div>
+        </div>
+
+        <div class="fin-card fin-card-amber">
+          <div class="fin-card-top">
+            <span class="fin-card-label">Akumulasi Fee Bersih</span>
+            <div class="fin-card-icon">✨</div>
+          </div>
+          <div class="fin-card-val" id="brilink-card-net-fee">Rp 0</div>
+          <div class="fin-card-hint">Laba bersih murni dari selisih fee admin</div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="section-head-row">
+          <div class="section-head-title">
+            <h2>📜 Riwayat Mutasi &amp; Transaksi BRILink</h2>
+            <p>Pencatatan real-time seluruh transaksi perbankan dan fee jasa</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-modal-brilink-tx" class="btn btn-primary">
+              <span class="btn-emoji">➕</span> Catat Transaksi
+            </button>
+            <button id="btn-modal-brilink-adjust" class="btn btn-outline">
+              <span class="btn-emoji">⚙️</span> Atur Saldo Awal
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroller">
+          <table class="modern-table" id="table-brilink">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>No Transaksi</th>
+                <th>Jenis Layanan</th>
+                <th>Nama Nasabah</th>
+                <th>Tujuan</th>
+                <th>Nominal Pokok</th>
+                <th>Fee Nasabah</th>
+                <th>Biaya Bank</th>
+                <th>Laba Bersih</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-brilink"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 3: STOK SEMBAKO                                      -->
+    <!-- ======================================================== -->
+    <div id="tab-stok" class="tab-pane">
+      <div class="card-section">
+        <div class="section-head-row">
+          <div class="section-head-title">
+            <h2>📦 Katalog Produk &amp; Stok Sembako</h2>
+            <p>Pantau modal beli (HPP), harga eceran warung, dan margin laba per item</p>
+          </div>
+          <button id="btn-modal-add-product" class="btn btn-primary">
+            <span class="btn-emoji">➕</span> Tambah Produk
+          </button>
+        </div>
+
+        <div class="table-scroller">
+          <table class="modern-table" id="table-products">
+            <thead>
+              <tr>
+                <th>Barcode</th>
+                <th>Nama Produk</th>
+                <th>Kategori</th>
+                <th>Harga Modal (HPP)</th>
+                <th>Harga Jual</th>
+                <th>Margin Untung</th>
+                <th>Sisa Stok</th>
+                <th>Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-products"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 4: PENGADAAN & KULAKAN                               -->
+    <!-- ======================================================== -->
+    <div id="tab-kulakan" class="tab-pane">
+      <div class="card-section">
+        <div class="section-head-row">
+          <div class="section-head-title">
+            <h2>🚚 Faktur Pengadaan &amp; Kulakan</h2>
+            <p>Pencatatan nota salesman distributor (tempo/tunai) dan belanja grosir luar</p>
+          </div>
+          <button id="btn-modal-kulakan" class="btn btn-primary">
+            <span class="btn-emoji">➕</span> Catat Kulakan
+          </button>
+        </div>
+
+        <div class="table-scroller">
+          <table class="modern-table" id="table-kulakan">
+            <thead>
+              <tr>
+                <th>No Faktur</th>
+                <th>Tanggal</th>
+                <th>Sumber</th>
+                <th>Distributor / Toko</th>
+                <th>Metode Bayar</th>
+                <th>Total Belanja</th>
+                <th>Status</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-kulakan"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 5: BUKU KASBON                                       -->
+    <!-- ======================================================== -->
+    <div id="tab-kasbon" class="tab-pane">
+      <div class="card-section">
+        <div class="section-head-row">
+          <div class="section-head-title">
+            <h2>📒 Buku Kasbon &amp; Piutang Pelanggan</h2>
+            <p>Pencatatan hutang pelanggan sembako untuk menjaga kelancaran arus kas</p>
+          </div>
+          <div class="header-actions" style="flex-wrap: wrap;">
+            <div class="badge-pill badge-amber" id="kasbon-total-unpaid-badge" style="font-size: 13px; padding: 6px 14px;">
+              ⏳ Belum Lunas: <b>Rp 0</b>
+            </div>
+            <select id="kasbon-filter-customer" class="form-unit" style="margin: 0; width: auto; height: 38px;">
+              <option value="all">Semua Pelanggan / Instansi</option>
+            </select>
+            <button id="btn-modal-manual-kasbon" class="btn btn-amber btn-sm">
+              <span class="btn-emoji">➕</span> Catat Kasbon Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroller">
+          <table class="modern-table" id="table-kasbon">
+            <thead>
+              <tr>
+                <th>Nama Pelanggan</th>
+                <th>Kontak / Keterangan</th>
+                <th>Tanggal Ambil</th>
+                <th>Total Kasbon</th>
+                <th>Telah Dibayar</th>
+                <th>Sisa Piutang</th>
+                <th>Status</th>
+                <th>Jatuh Tempo</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-kasbon"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 6: LAPORAN KEUANGAN                                  -->
+    <!-- ======================================================== -->
+    <div id="tab-laporan" class="tab-pane">
+      <div class="card-section">
+        <div class="section-head-row">
+          <div class="section-head-title">
+            <h2>📊 Laporan Laba Rugi &amp; Penghasilan Pemilik</h2>
+            <p>Perhitungan transparan laba warung sembako, nilai sembako dapur, dan fee BRILink</p>
+          </div>
+          <div class="header-actions">
+            <select id="report-period-select" class="form-unit" style="margin: 0; width: auto; height: 38px;">
+              <option value="today">Hari Ini</option>
+              <option value="this_month">Bulan Ini</option>
+              <option value="all">Semua Waktu</option>
+            </select>
+            <button id="btn-export-excel-2" class="btn btn-emerald btn-sm">
+              <span class="btn-emoji">📥</span> Unduh Excel
+            </button>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-box">
+            <div class="report-box-label">📈 Omzet Penjualan Warung</div>
+            <div class="report-box-val" style="color: #1e40af;" id="rep-omzet-warung">Rp 0</div>
+          </div>
+          <div class="report-box">
+            <div class="report-box-label">💰 Laba Kotor Warung</div>
+            <div class="report-box-val" style="color: #059669;" id="rep-laba-kotor-warung">Rp 0</div>
+          </div>
+          <div class="report-box">
+            <div class="report-box-label">🏠 Sembako Dapur Keluarga (Prive)</div>
+            <div class="report-box-val" style="color: #7c3aed;" id="rep-prive-warung">Rp 0</div>
+          </div>
+          <div class="report-box">
+            <div class="report-box-label">✨ Fee Bersih BRILink</div>
+            <div class="report-box-val" style="color: #d97706;" id="rep-fee-brilink">Rp 0</div>
+          </div>
+          <div class="report-box report-box-hero">
+            <div class="report-box-label">👑 TOTAL PENGHASILAN BERSIH PEMILIK USAHA</div>
+            <div class="report-box-val" id="rep-total-penghasilan">Rp 0</div>
+            <small style="display: block; margin-top: 6px; font-size: 11.5px; opacity: 0.9;">
+              Formula: (Laba Kotor Warung - Beban Operasional) + Nilai Modal Sembako Dapur Rumah + Laba Fee Bersih BRILink
+            </small>
+          </div>
+        </div>
+
+        <!-- Biaya Operasional -->
+        <div style="margin-top: 24px; border-top: 1px solid var(--border-light); padding-top: 20px;">
+          <div class="section-head-row">
+            <div>
+              <h3 style="font-size: 14.5px; font-weight: 800;">💡 Beban Biaya Operasional Warung</h3>
+              <p style="font-size: 11.5px; color: var(--text-muted);">Listrik, kantong kresek, bahan bakar, dan perlengkapan usaha</p>
+            </div>
+            <button id="btn-modal-expense" class="btn btn-outline btn-sm">
+              <span class="btn-emoji">➕</span> Tambah Beban
+            </button>
+          </div>
+          <div class="table-scroller">
+            <table class="modern-table" id="table-expenses">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kategori Beban</th>
+                  <th>Keterangan</th>
+                  <th>Nominal Biaya</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-expenses"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- MOBILE FLOATING CART DOCK                                -->
+  <!-- ======================================================== -->
+  <div id="mobile-cart-bar" class="mobile-cart-dock">
+    <div class="mobile-cart-left" id="mobile-cart-trigger">
+      <div class="cart-badge-icon">
+        🛒
+        <span class="cart-badge-count" id="mobile-cart-qty">0</span>
+      </div>
+      <div class="mobile-cart-text">
+        <div class="val" id="mobile-cart-price">Rp 0</div>
+        <small>Ketuk untuk rincian belanja</small>
+      </div>
+    </div>
+    <button class="btn btn-emerald btn-sm" id="btn-mobile-quick-pay">
+      <span class="btn-emoji">💵</span> Bayar
+    </button>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR                             -->
+  <!-- ======================================================== -->
+  <nav class="mobile-nav-bar">
+    <button class="mobile-nav-item active" data-tab="tab-pos">
+      <span class="nav-emoji">🛒</span>
+      <span>Kasir</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="tab-riwayat">
+      <span class="nav-emoji">🧾</span>
+      <span>Transaksi (<span id="mobile-tx-count">0</span>)</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="tab-brilink">
+      <span class="nav-emoji">🏦</span>
+      <span>BRILink</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="tab-stok">
+      <span class="nav-emoji">📦</span>
+      <span>Stok</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="tab-kulakan">
+      <span class="nav-emoji">🚚</span>
+      <span>Kulakan</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="tab-kasbon">
+      <span class="nav-emoji">📒</span>
+      <span>Kasbon</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="tab-laporan">
+      <span class="nav-emoji">📊</span>
+      <span>Laporan</span>
+    </button>
+  </nav>
+
+  <!-- ======================================================== -->
+  <!-- MODALS SECTION                                           -->
+  <!-- ======================================================== -->
+
+  <!-- MODAL 1: PEMINDAI BARCODE UNIVERSAL (SPLIT-VIEW DENGAN LIVE KERANJANG KASIR) -->
+  <div id="modal-scanner" class="modal-layer">
+    <div class="modal-sheet" style="max-width: 820px;">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">📷</div>
+          <div>
+            <h3>Pemindai Barcode &amp; Keranjang Kasir</h3>
+            <p>Pindai barcode dan pantau daftar barang belanjaan secara langsung</p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <label style="font-size: 11.5px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;">
+            <input type="checkbox" id="scanner-auto-close" style="width: 15px; height: 15px; cursor: pointer;" />
+            <span>Tutup setelah 1 scan</span>
+          </label>
+          <button class="sheet-close" id="btn-close-scanner">&times;</button>
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <div class="scanner-split-container">
+          <!-- SISI KIRI: KAMERA PEMINDAI BARCODE -->
+          <div class="scanner-split-cam text-center">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
+              <div style="display: flex; gap: 6px;">
+                <button id="btn-switch-camera" class="btn btn-outline btn-sm" type="button" style="font-size: 11px; padding: 5px 10px;">
+                  <span class="btn-emoji">🔄</span> Ganti Kamera
+                </button>
+                <button id="btn-toggle-mirror" class="btn btn-outline btn-sm" type="button" style="font-size: 11px; padding: 5px 10px;" title="Balik cermin jika tampilan di laptop terbalik">
+                  <span class="btn-emoji">🪞</span> Balik Cermin
+                </button>
+              </div>
+              <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Scan 60fps</span>
+            </div>
+
+            <div class="scanner-viewport-box">
+              <div id="reader"></div>
+              <div class="scanner-hud-reticle">
+                <div class="scanner-laser-line"></div>
+              </div>
+            </div>
+
+            <div id="scanner-status" class="scanner-status-badge">Mengaktifkan kamera pemindai...</div>
+
+            <!-- HUD PILIHAN CEPAT DINGIN / BIASA (LANGSUNG MUNCUL DI LAYAR PEMINDAI) -->
+            <div id="scanner-cold-hud" class="scanner-cold-hud-card" style="display: none;">
+              <div class="hud-top">
+                <span class="hud-ice-icon">❄️</span>
+                <div style="flex: 1; text-align: left;">
+                  <div style="font-size: 11px; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.5px;">Varian Kulkas Terdeteksi</div>
+                  <div id="scanner-cold-hud-name" style="font-weight: 800; font-size: 14px; color: #0f172a;">Teh Pucuk</div>
+                </div>
+                <button type="button" id="btn-close-scanner-cold-hud" style="background: none; border: none; font-size: 20px; color: #64748b; cursor: pointer; padding: 0 4px;" title="Tutup Pilihan">&times;</button>
+              </div>
+              <p style="margin: 6px 0 10px 0; font-size: 11.5px; color: #475569; text-align: left;">
+                Pelanggan mau ambil yang biasa atau dingin dari kulkas?
+              </p>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" id="btn-scanner-choose-reg" class="btn btn-outline" style="padding: 10px 6px; display: flex; flex-direction: column; align-items: center; border: 2px solid #cbd5e1; border-radius: 8px; background: #fff;">
+                  <span style="font-size: 22px;">🥤</span>
+                  <b style="font-size: 12.5px; color: #1e293b; margin-top: 2px;">Biasa (Rak)</b>
+                  <span id="scanner-cold-hud-price-reg" style="font-family: var(--font-mono); font-weight: 800; color: #059669; font-size: 13.5px;">Rp 3.500</span>
+                </button>
+                <button type="button" id="btn-scanner-choose-cold" class="btn" style="padding: 10px 6px; display: flex; flex-direction: column; align-items: center; border: 2px solid #0284c7; border-radius: 8px; background: #e0f2fe;">
+                  <span style="font-size: 22px;">❄️</span>
+                  <b style="font-size: 12.5px; color: #0369a1; margin-top: 2px;">Dingin (Kulkas)</b>
+                  <span id="scanner-cold-hud-price-cold" style="font-family: var(--font-mono); font-weight: 800; color: #0284c7; font-size: 13.5px;">Rp 4.000</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Insecure Context Helper Banner (Muncul bila dibuka di HP via HTTP biasa) -->
+            <div id="https-notice" class="https-guide-card" style="display: none; text-align: left;">
+              <div style="font-weight: 700; font-size: 12.5px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; color: #1e3a8a;">
+                <span>💡</span> Info Kamera Pemindai di HP:
+              </div>
+              <p style="margin: 0 0 6px 0; font-size: 11px; color: #334155; line-height: 1.4;">
+                Gunakan tombol <b>📸 Jepret Foto Barcode (Kamera HP)</b> di bawah untuk langsung memindai tanpa batasan browser.
+              </p>
+              <div style="font-size: 10.5px; color: #1e293b; background: rgba(255,255,255,0.9); padding: 6px 8px; border-radius: 6px; line-height: 1.45; border: 1px solid #bfdbfe;">
+                <b>Tips Kamera Live Video HP:</b> Buka <code>chrome://flags</code> &rarr; cari <code>insecure</code> &rarr; aktifkan URL ini.
+              </div>
+            </div>
+
+            <div style="margin: 8px 0;">
+              <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display: none;" />
+              <button id="btn-snap-photo" class="btn btn-outline btn-block" type="button" style="padding: 8px; font-weight: 600; font-size: 12px;">
+                <span class="btn-emoji">📸</span> Jepret Foto Barcode (Kamera HP)
+              </button>
+            </div>
+
+            <div class="input-with-action" style="margin-top: 4px;">
+              <input type="text" id="manual-barcode-input" placeholder="Atau ketik barcode manual..." style="height: 38px; font-size: 12px;" />
+              <button id="btn-submit-manual-barcode" class="btn btn-primary btn-sm">Masukkan</button>
+            </div>
+          </div>
+
+          <!-- SISI KANAN: LIVE KERANJANG KASIR (SPLIT VIEW) -->
+          <div class="scanner-split-cart">
+            <div class="scanner-cart-header">
+              <span style="font-weight: 700; font-size: 13px; color: #1e293b;">🛒 Keranjang Belanja</span>
+              <span id="scanner-cart-qty-badge" class="badge-pill badge-sapphire" style="font-size: 10.5px;">0 Barang</span>
+            </div>
+
+            <div id="scanner-cart-items-container" class="cart-items-box" style="max-height: 240px; overflow-y: auto;">
+              <!-- Item keranjang otomatis muncul di sini saat scan -->
+            </div>
+
+            <div class="scanner-cart-summary">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span style="font-size: 12px; color: #64748b; font-weight: 600;">Total Belanja:</span>
+                <b id="scanner-cart-total-price" style="font-size: 16px; font-family: var(--font-mono); color: #059669;">Rp 0</b>
+              </div>
+              <button type="button" id="btn-finish-scanning" class="btn btn-emerald btn-block" style="padding: 10px; font-weight: 700; font-size: 13px;">
+                ✓ Selesai Scan (Kembali ke Kasir)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1B: PILIHAN CEPAT MINUMAN DINGIN KULKAS (1-TAP CHOICE) -->
+  <div id="modal-cold-choice" class="modal-layer">
+    <div class="modal-sheet modal-sm" style="max-width: 400px;">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon" style="background: #e0f2fe; color: #0284c7;">❄️</div>
+          <div>
+            <h3>Pilih Varian Minuman</h3>
+            <p id="cold-choice-product-name" style="font-weight: 700; color: #0f172a;">Teh Pucuk Harum 350ml</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-cold-choice">&times;</button>
+      </div>
+      <div class="sheet-body" style="padding: 18px 20px;">
+        <p style="font-size: 12.5px; color: #475569; margin: 0 0 14px 0; text-align: center;">
+          Pelanggan mau ambil yang biasa atau dingin dari kulkas?
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <button type="button" id="btn-choose-regular" class="btn btn-outline" style="padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid #cbd5e1; border-radius: 10px; background: #ffffff;">
+            <span style="font-size: 28px;">🥤</span>
+            <b style="font-size: 13.5px; color: #1e293b;">Biasa (Rak)</b>
+            <span id="cold-choice-price-reg" style="font-family: var(--font-mono); font-weight: 800; color: #059669; font-size: 15px;">Rp 3.500</span>
+          </button>
+
+          <button type="button" id="btn-choose-cold" class="btn" style="padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #e0f2fe; border: 2px solid #38bdf8; border-radius: 10px;">
+            <span style="font-size: 28px;">❄️</span>
+            <b style="font-size: 13.5px; color: #0369a1;">Dingin (Kulkas)</b>
+            <span id="cold-choice-price-cold" style="font-family: var(--font-mono); font-weight: 800; color: #0284c7; font-size: 15px;">Rp 4.000</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: TAMBAH / EDIT PRODUK SEMBAKO (SMART PRICING ASSISTANT) -->
+  <div id="modal-product" class="modal-layer">
+    <div class="modal-sheet" style="max-width: 540px;">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">📦</div>
+          <div>
+            <h3 id="modal-product-title">Tambah Produk Sembako</h3>
+            <p>Kelola modal beli, kalkulasi untung otomatis, dan stok warung</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-product">&times;</button>
+      </div>
+
+      <div class="sheet-body" style="padding: 16px 20px;">
+        <input type="hidden" id="prod-id" />
+        
+        <!-- BAGIAN 1: INFO UTAMA BARANG -->
+        <div class="prod-form-card">
+          <div class="prod-form-card-title">📝 1. Identitas Produk</div>
+          
+          <div class="form-unit">
+            <label>Barcode / Kode Produk</label>
+            <div class="input-with-action">
+              <input type="text" id="prod-barcode" placeholder="Scan atau ketik barcode..." />
+              <button id="btn-scan-for-product" class="btn btn-outline" type="button" title="Scan Barcode Barang">
+                <span class="btn-emoji">📷</span> Scan
+              </button>
+            </div>
+          </div>
+
+          <div class="form-unit">
+            <label>Nama Produk Sembako *</label>
+            <input type="text" id="prod-name" placeholder="Contoh: Teh Pucuk Harum 350ml, Indomie Goreng" required />
+          </div>
+
+          <div class="input-split">
+            <div class="form-unit">
+              <label>Kategori</label>
+              <input type="text" id="prod-category" list="category-suggestions" placeholder="Pilih/ketik kategori..." value="Sembako" />
+              <datalist id="category-suggestions">
+                <option value="Sembako">
+                <option value="Minuman">
+                <option value="Mie Instan">
+                <option value="Snack & Makanan">
+                <option value="Kopi & Teh">
+                <option value="Rokok">
+                <option value="Sabun & Deterjen">
+                <option value="Bumbu Dapur">
+                <option value="Beras">
+                <option value="Minyak">
+              </datalist>
+            </div>
+            <div class="form-unit">
+              <label>Satuan Eceran</label>
+              <input type="text" id="prod-unit" list="unit-suggestions" placeholder="pcs / botol / bungkus" value="pcs" />
+              <datalist id="unit-suggestions">
+                <option value="pcs">
+                <option value="botol">
+                <option value="bungkus">
+                <option value="sachet">
+                <option value="kg">
+                <option value="butir">
+                <option value="kaleng">
+                <option value="pouch">
+              </datalist>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: CARA KULAKAN (SATUAN / DUS / RENCENG) -->
+        <div class="prod-form-card">
+          <div class="prod-form-card-title">💰 2. Modal Kulakan &amp; Satuan</div>
+          
+          <div class="form-mode-selector">
+            <label class="mode-radio">
+              <input type="radio" name="prod-purchase-mode" id="mode-single" value="single" checked />
+              <span>Beli Satuan / Ecer</span>
+            </label>
+            <label class="mode-radio">
+              <input type="radio" name="prod-purchase-mode" id="mode-bundle" value="bundle" />
+              <span>Beli Renceng / Dus / Pak</span>
+            </label>
+          </div>
+
+          <!-- OPSI JIKA KULAKAN RENCENG / DUS -->
+          <div id="bundle-config-section" style="display: none; background: #f0fdf4; border: 1.5px solid #bbf7d0; padding: 12px; border-radius: 8px; margin-bottom: 12px;">
+            <div style="font-weight: 700; font-size: 12px; color: #166534; margin-bottom: 8px;">
+              📦 Pengaturan Dus / Renceng:
+            </div>
+            <div class="input-split">
+              <div class="form-unit">
+                <label style="font-size: 11.5px;">Nama Kemasan Grosir</label>
+                <input type="text" id="prod-wholesale-unit" placeholder="renceng / dus / pak / slop" />
+              </div>
+              <div class="form-unit">
+                <label style="font-size: 11.5px;">Isi per Kemasan (<span class="lbl-retail-unit">pcs</span>)</label>
+                <input type="number" id="prod-wholesale-qty" placeholder="Contoh: 10 atau 24" min="2" />
+              </div>
+            </div>
+            <div class="input-split">
+              <div class="form-unit">
+                <label style="font-size: 11.5px;">Harga Beli Kulakan 1 Dus/Renceng (Rp)</label>
+                <input type="number" id="prod-bundle-buy-price" placeholder="Contoh: 68000" />
+              </div>
+              <div class="form-unit">
+                <label style="font-size: 11.5px;">Harga Jual Utuh 1 Dus/Renceng (Rp)</label>
+                <input type="number" id="prod-wholesale-price" placeholder="Contoh: 80000" />
+              </div>
+            </div>
+            <div class="form-unit">
+              <label style="font-size: 11.5px;">Barcode Kemasan Dus/Renceng (Opsional)</label>
+              <div class="input-with-action">
+                <input type="text" id="prod-wholesale-barcode" placeholder="Barcode di plastik renceng / kardus luar..." />
+                <button id="btn-scan-for-wholesale" class="btn btn-outline" type="button" title="Scan Barcode Renceng" style="padding: 0 10px;">
+                  <span class="btn-emoji">📷</span>
+                </button>
+              </div>
+            </div>
+            <div id="bundle-calc-helper" class="auto-calc-notice" style="display: none;">
+              💡 Dihitung otomatis: Modal per <span class="lbl-retail-unit">pcs</span> = <b id="lbl-calculated-cost">Rp 0</b>
+            </div>
+          </div>
+
+          <div class="form-unit">
+            <label style="font-weight: 700;">Harga Modal (HPP) per Satuan Eceran (Rp) *</label>
+            <input type="number" id="prod-cost" placeholder="Misal: 2800" required />
+            <small class="text-muted" style="font-size: 11px;">Modal asli per 1 sachet/botol/bungkus</small>
+          </div>
+        </div>
+
+        <!-- BAGIAN 3: SMART PROFIT ASSISTANT (REKOMENDASI HARGA & RINCIAN UNTUNG) -->
+        <div class="prod-form-card" style="border: 1.5px solid #bfdbfe; background: #f8fafc;">
+          <div class="prod-form-card-title" style="color: #1e40af;">
+            <span>💡 3. Mau Ambil Untung Berapa?</span>
+          </div>
+
+          <div class="profit-preset-buttons">
+            <span class="preset-label">Klik Cepat Target Untung:</span>
+            <div class="preset-pill-group">
+              <button type="button" class="btn-preset-profit" data-add="500">+Rp 500</button>
+              <button type="button" class="btn-preset-profit" data-add="1000">+Rp 1.000</button>
+              <button type="button" class="btn-preset-profit" data-add="2000">+Rp 2.000</button>
+              <button type="button" class="btn-preset-profit" data-pct="15">+15%</button>
+              <button type="button" class="btn-preset-profit" data-pct="20">+20%</button>
+              <button type="button" class="btn-preset-profit" data-pct="25">+25%</button>
+            </div>
+          </div>
+
+          <div class="form-unit" style="margin-top: 12px;">
+            <label style="font-weight: 700; color: #0f172a;">Harga Jual Eceran (Rp) *</label>
+            <input type="number" id="prod-sell" placeholder="Misal: 3500" style="font-size: 16px; font-weight: 800; font-family: var(--font-mono); color: #059669; border-color: #6ee7b7;" required />
+          </div>
+
+          <!-- KOTAK RINCIAN LABA REALTIME -->
+          <div class="profit-breakdown-card">
+            <div class="breakdown-header">
+              <span class="breakdown-title">📊 Rincian Keuntungan Warung:</span>
+              <span id="breakdown-status-badge" class="badge-pill badge-emerald">Untung Sehat</span>
+            </div>
+            <div class="breakdown-grid">
+              <div class="breakdown-stat">
+                <span class="stat-label">Untung per Eceran:</span>
+                <b id="breakdown-margin-rp" class="stat-value text-emerald">+Rp 0</b>
+              </div>
+              <div class="breakdown-stat">
+                <span class="stat-label">Persentase Margin:</span>
+                <b id="breakdown-margin-pct" class="stat-value text-sapphire">+0%</b>
+              </div>
+              <div class="breakdown-stat" id="breakdown-wholesale-row" style="display: none;">
+                <span class="stat-label">Untung jual 1 Dus/Renceng:</span>
+                <b id="breakdown-wholesale-margin" class="stat-value text-amber">+Rp 0</b>
+              </div>
+              <div class="breakdown-stat">
+                <span class="stat-label">Total Potensi Untung Stok:</span>
+                <b id="breakdown-total-profit" class="stat-value text-emerald">+Rp 0</b>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 4: VARIAN MINUMAN DINGIN KULKAS (OPSIONAL) ❄️ -->
+        <div class="prod-form-card" style="border: 1px dashed #93c5fd; background: #f0f9ff;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <label style="font-weight: 700; font-size: 13px; color: #0369a1; margin: 0; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" id="prod-has-cold" style="width: 17px; height: 17px; cursor: pointer;" />
+              <span>❄️ Ada Varian Dingin (Kulkas / Showcase)</span>
+            </label>
+            <span class="badge-pill badge-sapphire" style="font-size: 10px;">Khusus Minuman</span>
+          </div>
+          <p style="font-size: 11px; color: #475569; margin: 4px 0 0 25px;">
+            Centang jika minuman ini juga dijual dingin dengan selisih harga (misal biasa Rp 3.500, dingin Rp 4.000).
+          </p>
+
+          <div id="cold-config-section" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #bfdbfe;">
+            <div class="form-unit">
+              <label style="font-size: 11.5px; font-weight: 700; color: #0284c7;">Harga Jual Varian Dingin (Rp)</label>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <input type="number" id="prod-cold-price" placeholder="Misal: 4000" style="font-family: var(--font-mono); font-weight: 700; color: #0284c7; flex: 1; min-width: 120px;" />
+                <button type="button" id="btn-quick-cold-plus500" class="btn btn-outline btn-sm" style="font-size: 11px;">+Rp 500</button>
+                <button type="button" id="btn-quick-cold-plus1000" class="btn btn-outline btn-sm" style="font-size: 11px;">+Rp 1.000</button>
+              </div>
+            </div>
+            <div id="cold-profit-hint" style="font-size: 11.5px; color: #0369a1; font-weight: 600; margin-top: 4px;">
+              💡 Untung varian dingin: <b id="lbl-cold-margin">+Rp 0</b> / botol
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 5: STOK AWAL BARANG -->
+        <div class="prod-form-card">
+          <div class="prod-form-card-title">📦 4. Jumlah Stok Awal</div>
+          
+          <div class="input-split">
+            <div class="form-unit">
+              <label>Total Stok Eceran (<span class="lbl-retail-unit">pcs</span>) *</label>
+              <input type="number" id="prod-stock" placeholder="Misal: 24" value="10" required />
+            </div>
+            <div class="form-unit" id="stock-bundle-helper-box" style="display: none;">
+              <label>Atau Isi Jumlah Dus/Renceng:</label>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <input type="number" id="prod-stock-bundles" placeholder="Misal: 2" style="width: 80px;" />
+                <button type="button" id="btn-convert-stock-bundles" class="btn btn-outline btn-sm" style="white-space: nowrap; font-size: 11px;">
+                  &rarr; Kalikan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-save-product" class="btn btn-emerald btn-lg btn-block" style="margin-top: 10px; font-weight: 800; font-size: 15px; padding: 12px;">
+          <span class="btn-emoji">💾</span> Simpan Produk Sembako
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: KERANJANG HP (MOBILE DRAWER) -->
+  <div id="modal-cart-mobile" class="modal-layer">
+    <div class="modal-sheet modal-sm">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">🛒</div>
+          <div>
+            <h3>Keranjang Kasir</h3>
+            <p>Rincian barang belanjaan pelanggan</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-cart-mobile">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <div id="mobile-cart-items-container" class="cart-items-box" style="max-height: 45vh;"></div>
+
+        <div class="cart-summary-box">
+          <div class="summary-row">
+            <span>Total Modal (HPP):</span>
+            <span id="mobile-cart-total-cost" style="font-family: var(--font-mono);">Rp 0</span>
+          </div>
+          <div class="summary-row total">
+            <span>Total Pembayaran:</span>
+            <span class="total-amount" id="mobile-cart-total-price">Rp 0</span>
+          </div>
+        </div>
+
+        <div class="cart-action-buttons">
+          <button id="btn-mobile-checkout-cash" class="btn btn-emerald btn-lg btn-block">
+            <span class="btn-emoji">💵</span> Bayar Tunai
+          </button>
+          <div class="cart-sub-actions">
+            <button id="btn-mobile-checkout-kasbon" class="btn btn-amber">
+              <span class="btn-emoji">📝</span> Catat Kasbon
+            </button>
+            <button id="btn-mobile-checkout-prive" class="btn btn-violet">
+              <span class="btn-emoji">🏠</span> Dapur Pribadi
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CATAT KASBON -->
+  <div id="modal-kasbon" class="modal-layer">
+    <div class="modal-sheet modal-sm">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">📒</div>
+          <div>
+            <h3>Pencatatan Kasbon Pelanggan</h3>
+            <p>Catat piutang agar arus kas warung terkontrol</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-kasbon">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <input type="hidden" id="kasbon-mode" value="pos" />
+        
+        <div class="form-unit">
+          <label>Pilih Pelanggan / Instansi Terdaftar</label>
+          <select id="kasbon-customer-select">
+            <option value="">-- Ketik Baru / Pilih dari Riwayat Kasbon --</option>
+          </select>
+          <datalist id="kasbon-customer-datalist"></datalist>
+        </div>
+
+        <div class="form-unit">
+          <label>Nama Pelanggan / Instansi *</label>
+          <input type="text" id="kasbon-customer-name" list="kasbon-customer-datalist" placeholder="Contoh: Bu RT 02, Kantor Desa, Pak Budi..." required />
+        </div>
+
+        <div class="form-unit">
+          <label>No Telepon / Keterangan Alamat</label>
+          <input type="text" id="kasbon-customer-phone" placeholder="08xxx atau RT/RW..." />
+        </div>
+
+        <!-- Info Sisa Piutang Berjalan Jika Nama Pernah Kasbon -->
+        <div id="kasbon-existing-debt-info" class="https-guide-card" style="display: none; background: #fffbeb; border-color: #fde68a; color: #b45309; margin-bottom: 14px;"></div>
+
+        <div class="form-unit">
+          <label>Rencana Tanggal Pelunasan</label>
+          <input type="date" id="kasbon-due-date" />
+        </div>
+
+        <div class="form-unit" id="kasbon-manual-amount-group" style="display: none;">
+          <label>Nominal Kasbon (Rp) *</label>
+          <input type="number" id="kasbon-manual-amount" placeholder="Nominal kasbon..." />
+        </div>
+
+        <div class="form-unit" id="kasbon-preview-total-group">
+          <label>Total Piutang Kasbon Ini</label>
+          <div id="kasbon-preview-total" style="font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #d97706;">Rp 0</div>
+        </div>
+
+        <button id="btn-confirm-kasbon" class="btn btn-amber btn-lg btn-block" style="margin-top: 14px;">
+          <span class="btn-emoji">💾</span> Simpan Data Kasbon
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: PELUNASAN KASBON -->
+  <div id="modal-pay-debt" class="modal-layer">
+    <div class="modal-sheet modal-sm">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">💵</div>
+          <div>
+            <h3>Pelunasan Kasbon</h3>
+            <p>Catat pembayaran lunas atau cicilan bertahap</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-pay-debt">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <input type="hidden" id="pay-debt-id" />
+        <div class="form-unit">
+          <label>Nama Pelanggan</label>
+          <b id="pay-debt-name" style="font-size: 15px; color: var(--text-main);">-</b>
+        </div>
+        <div class="form-unit">
+          <label>Sisa Piutang Belum Lunas</label>
+          <div id="pay-debt-remaining" style="font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: #e11d48;">Rp 0</div>
+        </div>
+        <div class="form-unit">
+          <label>Nominal Pembayaran (Rp) *</label>
+          <input type="number" id="pay-debt-amount" placeholder="Nominal setoran..." required />
+        </div>
+        <div class="form-unit">
+          <label>Catatan Pembayaran</label>
+          <input type="text" id="pay-debt-notes" placeholder="Contoh: Cicilan ke-1 / Lunas" />
+        </div>
+        <button id="btn-confirm-pay-debt" class="btn btn-emerald btn-lg btn-block" style="margin-top: 14px;">
+          <span class="btn-emoji">✅</span> Simpan Pembayaran Kasbon
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: TRANSAKSI AGEN BRILINK -->
+  <div id="modal-brilink-tx" class="modal-layer">
+    <div class="modal-sheet modal-md">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">🏦</div>
+          <div>
+            <h3>Transaksi Agen BRILink</h3>
+            <p>Pencatatan mutasi kas laci &amp; saldo rekening perbankan</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-brilink-tx">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="form-unit">
+          <label>Jenis Layanan Perbankan *</label>
+          <select id="bri-tx-type">
+            <option value="tarik_tunai">💵 Tarik Tunai (Uang fisik keluar ke nasabah, saldo rekening bank bertambah)</option>
+            <option value="transfer">💳 Transfer Uang (Nasabah setor tunai, saldo rekening bank terpotong)</option>
+            <option value="topup">📱 Top-up E-Wallet (DANA, OVO, ShopeePay, GoPay)</option>
+            <option value="tagihan">🧾 Pembayaran Tagihan (PLN, BPJS, PDAM, Cicilan)</option>
+          </select>
+        </div>
+
+        <div class="input-split">
+          <div class="form-unit">
+            <label>Nama Nasabah</label>
+            <input type="text" id="bri-customer-name" placeholder="Nama nasabah..." />
+          </div>
+          <div class="form-unit">
+            <label>Bank / Tujuan Transfer</label>
+            <input type="text" id="bri-bank-target" placeholder="Contoh: BRI, BCA, DANA" value="BRI" />
+          </div>
+        </div>
+
+        <div class="input-split">
+          <div class="form-unit">
+            <label>Nominal Pokok (Rp) *</label>
+            <input type="number" id="bri-nominal" placeholder="500000" required />
+          </div>
+          <div class="form-unit">
+            <label>Fee Admin Nasabah (Rp) *</label>
+            <input type="number" id="bri-fee-cust" placeholder="5000" value="5000" required />
+          </div>
+        </div>
+
+        <div class="form-unit">
+          <label>Biaya Resmi Bank / Kliring (Rp)</label>
+          <input type="number" id="bri-fee-bank" placeholder="0 jika sesama BRI" value="0" />
+        </div>
+
+        <div class="form-unit">
+          <label>Catatan / Nomor Rekening</label>
+          <input type="text" id="bri-notes" placeholder="Opsional (No rekening tujuan/HP)" />
+        </div>
+
+        <div id="bri-simulation-box" class="https-guide-card" style="margin-top: 14px;"></div>
+
+        <button id="btn-confirm-brilink-tx" class="btn btn-primary btn-lg btn-block" style="margin-top: 14px;">
+          <span class="btn-emoji">💾</span> Simpan Transaksi BRILink
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: ATUR SALDO BRILINK -->
+  <div id="modal-brilink-adjust" class="modal-layer">
+    <div class="modal-sheet modal-sm">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">⚙️</div>
+          <div>
+            <h3>Pengaturan Saldo Awal BRILink</h3>
+            <p>Sinkronisasi saldo rekening dan uang tunai di laci</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-brilink-adjust">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="form-unit">
+          <label>Saldo Rekening BRI Digital (Rp)</label>
+          <input type="number" id="adjust-rekening-bri" placeholder="5000000" />
+        </div>
+        <div class="form-unit">
+          <label>Kas Fisik Tunai di Laci (Rp)</label>
+          <input type="number" id="adjust-kas-tunai" placeholder="5000000" />
+        </div>
+        <button id="btn-confirm-adjust-wallet" class="btn btn-primary btn-lg btn-block" style="margin-top: 14px;">
+          <span class="btn-emoji">🔄</span> Perbarui Saldo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: PENGADAAN KULAKAN -->
+  <div id="modal-kulakan" class="modal-layer">
+    <div class="modal-sheet modal-md">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">🚚</div>
+          <div>
+            <h3>Catat Pengadaan / Kulakan</h3>
+            <p>Faktur pembelian dari distributor atau belanja grosir</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-kulakan">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="form-unit">
+          <label>Sumber Pengadaan *</label>
+          <select id="kulakan-supplier-type">
+            <option value="sales">Salesman Distributor (Kunjungan Sales)</option>
+            <option value="toko_luar">Belanja di Toko Grosir Luar</option>
+          </select>
+        </div>
+
+        <div class="form-unit">
+          <label>Nama Sales Distributor / Toko *</label>
+          <input type="text" id="kulakan-supplier-name" placeholder="Nama distributor..." required />
+        </div>
+
+        <div class="input-split">
+          <div class="form-unit">
+            <label>Sistem Pembayaran *</label>
+            <select id="kulakan-payment-type">
+              <option value="cash">Tunai</option>
+              <option value="tempo">Tempo (Kredit)</option>
+            </select>
+          </div>
+          <div class="form-unit">
+            <label>Jatuh Tempo Faktur</label>
+            <input type="date" id="kulakan-due-date" />
+          </div>
+        </div>
+
+        <div class="form-unit">
+          <label>Pilih Barang yang Dikulak *</label>
+          <select id="kulakan-product-select"></select>
+        </div>
+
+        <div class="input-split">
+          <div class="form-unit">
+            <label>Harga Modal Baru (HPP) (Rp)</label>
+            <input type="number" id="kulakan-cost-price" placeholder="Harga modal" />
+          </div>
+          <div class="form-unit">
+            <label>Jumlah Kuantitas (Qty)</label>
+            <input type="number" id="kulakan-qty" placeholder="10" value="10" />
+          </div>
+        </div>
+
+        <div class="form-unit">
+          <label>Nomor Nota / Keterangan</label>
+          <input type="text" id="kulakan-notes" placeholder="No nota faktur..." />
+        </div>
+
+        <button id="btn-save-kulakan" class="btn btn-primary btn-lg btn-block" style="margin-top: 14px;">
+          <span class="btn-emoji">💾</span> Simpan Faktur &amp; Tambah Stok
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 9: BIAYA OPERASIONAL -->
+  <div id="modal-expense" class="modal-layer">
+    <div class="modal-sheet modal-sm">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">💡</div>
+          <div>
+            <h3>Catat Biaya Operasional</h3>
+            <p>Beban rutin pengeluaran kas warung</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-expense">&times;</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="form-unit">
+          <label>Kategori Beban</label>
+          <select id="exp-category">
+            <option value="Listrik">⚡ Listrik Warung</option>
+            <option value="Plastik/Kresek">🛍️ Kantong Plastik / Kresek</option>
+            <option value="Transport">⛽ Bahan Bakar / Transportasi</option>
+            <option value="Perlengkapan">🧹 Perlengkapan Toko</option>
+            <option value="Lain-lain">📦 Lain-lain</option>
+          </select>
+        </div>
+        <div class="form-unit">
+          <label>Jumlah Pengeluaran (Rp) *</label>
+          <input type="number" id="exp-amount" placeholder="50000" required />
+        </div>
+        <div class="form-unit">
+          <label>Keterangan Beban</label>
+          <input type="text" id="exp-desc" placeholder="Rincian pengeluaran..." />
+        </div>
+        <button id="btn-save-expense" class="btn btn-primary btn-lg btn-block" style="margin-top: 14px;">
+          <span class="btn-emoji">💾</span> Simpan Biaya
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL STRUK & NOTA BELANJA -->
+  <div id="modal-receipt" class="modal-layer">
+    <div class="modal-sheet modal-sm">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <div class="sheet-icon">🧾</div>
+          <div>
+            <h3>Struk Transaksi Penjualan</h3>
+            <p>Rincian nota belanja pelanggan kasir</p>
+          </div>
+        </div>
+        <button class="sheet-close" data-close="modal-receipt">&times;</button>
+      </div>
+      <div class="sheet-body">
+        <div class="receipt-paper" id="receipt-content">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 16px;">
+          <button id="btn-print-receipt" class="btn btn-primary btn-block">
+            <span class="btn-emoji">🖨️</span> Cetak / Print Struk
+          </button>
+          <button class="btn btn-outline" data-close="modal-receipt">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast-notice"></div>
+
+  <!-- PEMINDAI BARCODE ENGINE & LOGIC -->
+  <script src="html5-qrcode.min.js"></script>
+  <script src="app.js?v=19"></script>
+</body>
+</html>
